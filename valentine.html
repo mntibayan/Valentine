@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Be My Valentine?</title>
+  <style>
+    :root { --bg1:#ffdde1; --bg2:#ee9ca7; --card:#ffffffcc; --text:#2b2b2b; }
+    * { box-sizing: border-box; }
+    body{
+      margin:0; min-height:100vh; display:grid; place-items:center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at 20% 20%, var(--bg1), var(--bg2));
+      color: var(--text);
+      overflow:hidden;
+    }
+    .card{
+      width:min(520px, 92vw);
+      padding:28px 22px;
+      border-radius:24px;
+      background: var(--card);
+      box-shadow: 0 18px 60px rgba(0,0,0,.18);
+      backdrop-filter: blur(10px);
+      text-align:center;
+      position:relative;
+    }
+    h1{ margin:0 0 10px; font-size: clamp(26px, 3.8vw, 36px); }
+    p{ margin:0 0 18px; opacity:.9; font-size: 16px; line-height:1.4; }
+    .stage{
+      position:relative;
+      height:170px;
+      border-radius:18px;
+      background: rgba(255,255,255,.55);
+      border: 1px dashed rgba(0,0,0,.12);
+      overflow:hidden;
+    }
+    .btn{
+      border:0;
+      padding:12px 18px;
+      border-radius:999px;
+      font-weight:700;
+      cursor:pointer;
+      box-shadow: 0 10px 22px rgba(0,0,0,.12);
+      transition: transform .12s ease;
+      user-select:none;
+    }
+    .btn:active{ transform: scale(.98); }
+    #yes{
+      background: #22c55e;
+      color:white;
+      position:absolute;
+      left:50%;
+      top:60%;
+      transform: translate(-120%, -50%);
+    }
+    #no{
+      background:#ef4444;
+      color:white;
+      position:absolute;
+      left:50%;
+      top:60%;
+      transform: translate(20%, -50%);
+    }
+    .msg{
+      display:none;
+      margin-top:18px;
+      padding:16px 14px;
+      border-radius:18px;
+      background: rgba(255,255,255,.7);
+      border: 1px solid rgba(0,0,0,.08);
+      font-size: 16px;
+      line-height:1.5;
+    }
+    .hearts{
+      position:absolute; inset:0; pointer-events:none; opacity:.5;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,.9) 0 2px, transparent 3px),
+        radial-gradient(circle at 80% 30%, rgba(255,255,255,.9) 0 2px, transparent 3px),
+        radial-gradient(circle at 50% 90%, rgba(255,255,255,.9) 0 2px, transparent 3px);
+      filter: blur(.2px);
+    }
+    .small{ margin-top:10px; font-size:12px; opacity:.7; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="hearts"></div>
+    <h1 id="title">Will you be my Valentine? 💘</h1>
+    <p id="subtitle">I have a very important question…</p>
+
+    <div class="stage" id="stage" aria-label="Valentine stage">
+      <button class="btn" id="yes" type="button">YES 💚</button>
+      <button class="btn" id="no" type="button">NO 🙈</button>
+    </div>
+
+    <div class="msg" id="message" role="status" aria-live="polite"></div>
+    <div class="small">Tip: try clicking “No” 😄</div>
+  </div>
+
+  <script>
+    // ✅ Customize these lines
+    const herName = "My Love";  // e.g., "Andrea"
+    const sweetMessage =
+      `YAY!! 💖\n\nHappy Valentine’s Day, ${herName}.\n` +
+      `Thank you for being my best friend, my home, and my favorite person.\n\n` +
+      `Dinner is on me — and I’m so lucky to be yours.`;
+
+    // Apply custom text
+    document.getElementById("subtitle").textContent = `Hey ${herName}…`;
+    const msgEl = document.getElementById("message");
+
+    const stage = document.getElementById("stage");
+    const noBtn = document.getElementById("no");
+    const yesBtn = document.getElementById("yes");
+
+    // Helpers
+    const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+
+    // Place NO safely within the stage
+    function moveNoAwayFrom(x, y) {
+      const s = stage.getBoundingClientRect();
+      const b = noBtn.getBoundingClientRect();
+
+      const btnW = b.width;
+      const btnH = b.height;
+
+      // Try a few random positions; pick one far from cursor
+      let best = null;
+      for (let i = 0; i < 25; i++) {
+        const px = Math.random() * (s.width - btnW);
+        const py = Math.random() * (s.height - btnH);
+
+        const cx = s.left + px + btnW / 2;
+        const cy = s.top + py + btnH / 2;
+        const dist = Math.hypot(cx - x, cy - y);
+
+        if (!best || dist > best.dist) best = { px, py, dist };
+      }
+
+      // Apply
+      noBtn.style.left = best.px + "px";
+      noBtn.style.top = best.py + "px";
+      noBtn.style.transform = "translate(0,0)";
+    }
+
+    // When cursor gets close, NO escapes
+    stage.addEventListener("mousemove", (e) => {
+      const nb = noBtn.getBoundingClientRect();
+      const nx = nb.left + nb.width / 2;
+      const ny = nb.top + nb.height / 2;
+      const dist = Math.hypot(e.clientX - nx, e.clientY - ny);
+
+      // Distance threshold (tweak if you want)
+      if (dist < 120) moveNoAwayFrom(e.clientX, e.clientY);
+    });
+
+    // Also escape on hover/touch attempts
+    noBtn.addEventListener("mouseenter", (e) => moveNoAwayFrom(e.clientX, e.clientY));
+    noBtn.addEventListener("touchstart", (e) => {
+      const t = e.touches[0];
+      moveNoAwayFrom(t.clientX, t.clientY);
+    }, { passive: true });
+
+    // YES shows the sweet message
+    yesBtn.addEventListener("click", () => {
+      document.getElementById("title").textContent = "Best. Choice. Ever. 💞";
+      msgEl.style.display = "block";
+      msgEl.textContent = sweetMessage;
+      // Hide buttons after yes
+      yesBtn.style.display = "none";
+      noBtn.style.display = "none";
+    });
+
+    // On load, set NO to an absolute position within stage (so moving works nicely)
+    window.addEventListener("load", () => {
+      const s = stage.getBoundingClientRect();
+      noBtn.style.left = clamp(s.width * 0.62, 10, s.width - 90) + "px";
+      noBtn.style.top  = clamp(s.height * 0.55, 10, s.height - 44) + "px";
+      noBtn.style.transform = "translate(0,0)";
+    });
+  </script>
+</body>
+</html>
